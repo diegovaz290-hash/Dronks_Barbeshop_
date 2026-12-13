@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b0b0b">
+<link rel="stylesheet" href="css/site.css">
+<title>Dronks Barbeshop | Serviços</title></head>
+<body data-page="servicos"><main>
+<p class="crumbs"><a href="index.html">Início</a> › Serviços</p>
+<h2 style="margin-top:8px">Serviços</h2>
+<p class="sub">Escolha o serviço e toque em <b>Agendar</b>: você vai direto para a reserva com ele já selecionado.</p>
+<div id="services" class="grid"><div class="card">Carregando serviços...</div></div>
+<div class="actions"><a class="btn ghost" href="agendar.html">Agendar sem escolher agora</a></div>
+</main>
+<script src="js/site.js"></script>
+<script>
+(async()=>{
+  try{
+    const list=await req('/api/services');
+    $('services').innerHTML=list.length?list.map(s=>`<div class="card service"><h3>${esc(s.name)}</h3><p class="sub">${esc(s.description||'Atendimento profissional')}</p><div class="price">${money(s.price)}</div><small>${s.durationMinutes} min</small><a class="btn" style="margin-top:14px" href="agendar.html?servico=${s.id}">Agendar este serviço</a></div>`).join(''):'<div class="card">Nenhum serviço disponível no momento.</div>';
+  }catch(e){$('services').innerHTML='<div class="card"><b>Não foi possível carregar os serviços.</b><br><small>'+esc(e.message)+'</small></div>'}
+})();
+</script></body></html>
