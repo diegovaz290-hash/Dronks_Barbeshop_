@@ -1,0 +1,97 @@
+DRONKS BARBESHOP — FULL STACK ASP.NET CORE + POSTGRESQL
+
+ATUALIZAÇÃO DE SEGURANÇA E AGENDAMENTO
+Esta versão atualiza o app para:
+- Consultar horários livres por data a partir do banco.
+- Impedir duplicidade de reservas ativas no mesmo dia/horário com índice único parcial do PostgreSQL.
+- Retornar conflito HTTP 409 caso o horário seja tomado entre a consulta e o envio do pedido.
+- Permitir reutilização do horário após status Cancelado.
+- Limitar chamadas públicas por IP (30/min) e tentativas de login (5/5 min).
+- Validar nome, telefone, data, hora e status de reserva.
+- Ler o WhatsApp do estabelecimento pela configuração do backend.
+- Informar claramente no site que pagamento Pix/cartão é apenas preferência local, não cobrança online.
+
+PRÉ-REQUISITOS
+- Visual Studio 2022 com workload ASP.NET e desenvolvimento Web.
+- .NET 8 SDK.
+- PostgreSQL instalado e em execução.
+
+CONFIGURAÇÃO
+1. Abra Dronks.Api/Dronks.Api.csproj no Visual Studio.
+2. Edite Dronks.Api/appsettings.json:
+   ConnectionStrings:Postgres — host, banco, usuário e senha PostgreSQL.
+   Jwt:Key — troque por uma chave secreta longa (mínimo recomendado 32 caracteres).
+   WhatsApp:Number — número real com código do país e DDD, somente dígitos (ex.: 55 + DDD + telefone). O valor atual é EXEMPLO.
+   Frontend:AllowedOrigin — domínio/origem exata do site quando publicar. Em desenvolvimento pode ser http://localhost:5080.
+   Admin:Email e Admin:InitialPassword — credenciais iniciais; altere a senha antes de disponibilizar o sistema.
+3. Crie o banco, por exemplo: CREATE DATABASE dronks_barbearia;
+4. Execute o projeto com F5. O backend cria tabelas e serviços básicos se o banco estiver vazio.
+5. Acesse a página em http://localhost:5080 ou a URL exibida pelo Visual Studio. O site é servido pelo próprio backend em wwwroot.
+
+BANCO EXISTENTE
+O EnsureCreated do Entity Framework não altera tabelas antigas. Se já existir a tabela Bookings, execute sql/migration_booking_slot_unique.sql no banco. Antes, rode a consulta de conflitos comentada no arquivo e resolva qualquer duplicidade. O índice parcial deixa um horário reutilizável quando a reserva anterior estiver Cancelada.
+
+WHATSAPP
+Troque WhatsApp:Number no appsettings.json pelo telefone oficial antes de divulgar. Não use o número de exemplo.
+
+PAGAMENTO
+Pagamento online real NÃO está implementado. O formulário registra apenas preferência (Pix no local, cartão no local ou dinheiro). Para cobrar online, integre um gateway como Mercado Pago/PagSeguro no backend, gere a cobrança no servidor e valide o webhook do provedor. Nunca confie apenas no retorno do navegador para marcar pagamento como aprovado.
+
+DISPONIBILIDADE
+O sistema oferece slots fixos de 30 minutos (09:00–11:30 e 13:00–18:00). O índice impede dois agendamentos no mesmo horário de início; serviços com duração maior não bloqueiam automaticamente slots seguintes. Para produção, configure grade real, duração/intervalos e regras de expediente/folgas.
+
+PUBLICAÇÃO
+O projeto NÃO está publicado automaticamente na internet. Para uso público, hospede o backend em servidor com HTTPS, configure PostgreSQL acessível com firewall, variáveis/segredos seguros, domínio e Frontend:AllowedOrigin. Não exponha o banco diretamente à internet nem publique senha/JWT no frontend.
+
+PROTEÇÕES E LIMITAÇÕES
+- Rate limit por IP é uma proteção inicial, não substitui CAPTCHA, monitoramento, backup, proteção de infraestrutura ou políticas de privacidade/LGPD.
+- O número de WhatsApp e as credenciais de administrador precisam ser configurados por você.
+- Faça backup do banco antes de aplicar scripts em produção.
+
+
+ATUALIZAÇÃO: LOGO, PAINEL ADM SEPARADO E EQUIPE DE BARBEIROS
+- Página pública: / ou /index.html, sem formulário ou painel de administrador embutido.
+- Área administrativa separada: /admin.html (login protegido via API JWT). Não há link administrativo na página pública.
+- Administrador cadastra barbeiros, descrição/especialidade, ativa/desativa e envia foto JPG/PNG/WEBP até 5 MB.
+- Fotos são armazenadas no servidor em wwwroot/uploads/barbers. Faça backup dessa pasta junto do banco.
+- Cliente vê cartões com foto/nome/descrição da equipe e pode escolher barbeiro ao agendar.
+- A API cria a tabela Barbers e adiciona a coluna BarberId na tabela Bookings na inicialização, também em banco existente. Faça backup antes de atualizar.
+- Logo Dronks em SVG incluído no cabeçalho.
+- A URL do administrador é /admin.html; proteja também o servidor e altere a senha inicial.
+
+
+AGENDA POR BARBEIRO (versão atualizada)
+- O cliente precisa escolher um barbeiro para consultar e reservar horários.
+- A disponibilidade é individual por profissional.
+- A API bloqueia conflitos de intervalo conforme a duração do serviço (ex.: combo de 50 min).
+- O mesmo horário pode ser reservado por barbeiros diferentes.
+- Agendamentos cancelados liberam o horário.
+- A inicialização atualiza índices no PostgreSQL automaticamente; para aplicar manualmente, execute sql/migration_booking_slot_unique.sql.
+
+
+ATUALIZAÇÃO: PAINEL ÚNICO, BANCO DE DADOS E LOGOTIPO
+- /admin.html agora é UMA tela só, com abas: Agenda, Equipe, Serviços e Barbearia. No topo aparecem o status do banco, o status do WhatsApp e contadores (hoje, pendentes, barbeiros, serviços).
+- Foto de perfil do barbeiro: ao cadastrar (campo de foto no formulário) ou depois, no cartão do barbeiro. JPG/PNG/WEBP até 5 MB; o tipo é verificado pelo conteúdo do arquivo. A foto antiga é apagada ao trocar.
+- Logotipo da barbearia: aba "Barbearia" (envio/remoção, nome e slogan). Aparece no cabeçalho do site público; sem logo, usa o SVG padrão.
+- Os arquivos enviados ficam em Dronks.Api/wwwroot/uploads/ (barbers e shop). Inclua essa pasta nos backups.
+
+CONEXÃO COM O BANCO
+- Edite ConnectionStrings:Postgres no appsettings.json (ou defina a variável DATABASE_URL=postgres://usuario:senha@host:5432/banco, ou ConnectionStrings__Postgres).
+- Ao iniciar, a API tenta conectar 8 vezes (2 s entre elas), cria o banco/tabelas se faltarem e escreve no console o host/banco usados (sem a senha). Se falhar, a mensagem diz o motivo.
+- GET /api/health retorna {"database":"conectado"} ou 503 se o banco estiver fora.
+- Quer um PostgreSQL rápido? docker compose up -d (usa docker-compose.yml; senha dronks_dev_123 — ajuste o appsettings.json para a mesma).
+- Banco antigo: rode sql/migration_shop_settings.sql (a API também faz isso sozinha ao iniciar).
+- Correções desta versão: o site público chamava uma variável inexistente (token) e por isso nenhuma chamada à API funcionava; o upload de arquivos no .NET 8 exigia DisableAntiforgery().
+
+
+LOGIN DO ADMINISTRADOR (versão final)
+- E-mail e senha vêm de Admin:Email e Admin:InitialPassword no appsettings.json.
+- A cada inicialização a API cria o administrador se faltar e SINCRONIZA a senha com o arquivo. Para trocar a senha: edite o appsettings.json e reinicie.
+- O e-mail não diferencia maiúsculas/minúsculas. Depois de entrar, use a aba Equipe para criar os perfis (nome, descrição, foto) dos barbeiros.
+- Corrigido: agendamentos davam erro 500 no Npgsql 8 por causa de datas sem Kind=Utc (ativado Npgsql.EnableLegacyTimestampBehavior).
+
+
+SITE PÚBLICO EM PÁGINAS SEPARADAS
+- index.html (Início: como funciona + equipe), servicos.html (lista de serviços), agendar.html (reserva). CSS e JS compartilhados em wwwroot/css/site.css e wwwroot/js/site.js.
+- Links entre elas: em Serviços, cada serviço tem "Agendar este serviço" -> agendar.html?servico=ID (já vem selecionado). Na equipe, "Agendar com X" -> agendar.html?barbeiro=ID.
+- A tela de admin (admin.html) continua separada e sem link no site.

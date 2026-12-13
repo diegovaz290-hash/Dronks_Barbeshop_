@@ -1,0 +1,34 @@
+# Servidor próprio (VPS): API + PostgreSQL + HTTPS automático (Caddy).
+#   cp .env.example .env   (edite)   ->   docker compose -f docker-compose.prod.yml up -d --build
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: dronks_barbearia
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [pgdata:/var/lib/postgresql/data]
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on: [db]
+    environment:
+      ConnectionStrings__Postgres: "Host=db;Port=5432;Database=dronks_barbearia;Username=postgres;Password=${POSTGRES_PASSWORD}"
+      Jwt__Key: ${JWT_KEY}
+      Admin__Email: ${ADMIN_EMAIL}
+      Admin__InitialPassword: ${ADMIN_PASSWORD}
+      WhatsApp__Number: ${WHATSAPP_NUMBER}
+      PORT: "8080"
+    volumes: [uploads:/app/wwwroot/uploads]
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment: { DOMAIN: "${DOMAIN}" }
+    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, caddy_data:/data]
+    depends_on: [app]
+volumes:
+  pgdata:
+  uploads:
+  caddy_data:

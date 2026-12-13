@@ -1,0 +1,14 @@
+# Opcional: sobe um PostgreSQL pronto para o app (docker compose up -d)
+# A connection string correspondente já é a do appsettings.json se você usar a senha abaixo.
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: dronks_barbearia
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: Guegok1990
+    ports: ["5432:5432"]
+    volumes: [dronks_pg:/var/lib/postgresql/data]
+volumes:
+  dronks_pg:

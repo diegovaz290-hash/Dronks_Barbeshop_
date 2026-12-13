@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Dronks | Painel administrativo</title>
+<style>
+:root{--gold:#d5a84c;--bg:#0b0b0b;--panel:#171717;--line:#2b2b2b;--muted:#9a9a9a;--ok:#5fbf7a;--bad:#e5645a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#f5f5f5;font:15px/1.5 Arial,sans-serif}
+button{cursor:pointer;background:var(--gold);color:#111;border:0;border-radius:8px;padding:10px 16px;font-weight:bold;font-size:14px}
+button.sec{background:#2d2d2d;color:#fff}button.danger{background:#3a1d1b;color:#ffb3ad}button:disabled{opacity:.5;cursor:wait}
+input,textarea,select{width:100%;padding:11px;margin:5px 0 12px;background:#101010;color:#fff;border:1px solid #444;border-radius:8px;font:inherit}
+input[type=file]{padding:8px}label{font-size:13px;color:#ccc}
+h2{margin:0 0 14px;color:var(--gold);font-size:20px}h3{margin:0 0 8px}
+.msg{min-height:20px;color:var(--gold);font-size:14px;margin-top:6px}.msg.err{color:var(--bad)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:0 0 auto}.grow{flex:1 1 160px!important}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:9px 8px;border-bottom:1px solid #2f2f2f;vertical-align:middle;font-size:14px}
+th{color:var(--muted);font-weight:normal;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+td input,td select{margin:0;padding:8px}
+.scroll{overflow-x:auto}
+
+/* login */
+#login{max-width:400px;margin:12vh auto;padding:0 5%}
+/* app shell */
+#app{display:none}
+.top{position:sticky;top:0;z-index:5;background:#0b0b0bf2;border-bottom:1px solid var(--line);padding:12px 5%;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:2px;color:var(--gold);font-size:18px}
+.brand img{height:38px;width:38px;object-fit:contain;border-radius:8px}
+.pill{font-size:12px;padding:4px 10px;border-radius:99px;border:1px solid #444;color:var(--muted)}
+.pill.ok{color:var(--ok);border-color:#2f5d3b}.pill.bad{color:var(--bad);border-color:#6b2f2b}
+.spacer{flex:1}
+main{max-width:1150px;margin:auto;padding:20px 5% 60px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}.stat b{display:block;font-size:26px;color:var(--gold)}.stat span{font-size:12px;color:var(--muted)}
+.tabs{display:flex;gap:6px;margin-bottom:16px;overflow-x:auto;border-bottom:1px solid var(--line)}
+.tab{background:none;color:#bbb;border-radius:8px 8px 0 0;padding:12px 18px;border-bottom:3px solid transparent;white-space:nowrap}
+.tab.on{color:var(--gold);border-bottom-color:var(--gold)}
+.view{display:none}.view.on{display:block}
+.avatar{width:84px;height:84px;border-radius:50%;object-fit:cover;border:2px solid var(--gold);background:#101010}
+.logoprev{width:140px;height:140px;object-fit:contain;border:1px dashed #555;border-radius:12px;background:#101010;padding:8px}
+.card{background:#121212;border:1px solid var(--line);border-radius:12px;padding:16px}
+.card.off{opacity:.6}
+.badge{font-size:11px;border-radius:6px;padding:2px 8px;background:#2d2d2d}.badge.on{background:#1f3a29;color:var(--ok)}
+@media(max-width:600px){.top{padding:10px 4%}main{padding:16px 4% 50px}}
+
+/* ---- responsivo ---- */
+input,textarea,select{font-size:16px}
+@media(max-width:700px){
+  .tabs{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;border-bottom:0;overflow:visible}
+  .tab{border:1px solid var(--line);border-radius:10px;padding:12px 8px;text-align:center}
+  .tab.on{border-color:var(--gold);background:#1d1a10}
+  .top .spacer{display:none}.top{gap:8px}.top .brand{width:100%}
+  .row>*{flex:1 1 100%!important}.row>button{width:100%}
+  .panel{padding:16px}
+  .scroll{overflow:visible}
+  table.stack thead{display:none}
+  table.stack,table.stack tbody,table.stack tr,table.stack td{display:block;width:100%}
+  table.stack tr{background:#121212;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px}
+  table.stack td{border:0;padding:6px 0;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:right}
+  table.stack td::before{content:attr(data-label);color:var(--muted);font-size:12px;text-transform:uppercase;text-align:left;flex:0 0 34%}
+  table.stack td input:not([type=checkbox]),table.stack td select{width:62%!important;min-width:0}
+  table.stack td button{width:100%}
+  .logoprev{width:110px;height:110px}
+}
+#fDate,#fBarber,#fStatus{height:46px}
+@media(max-width:700px){.row>div>button{width:100%}}
+@media(min-width:1400px){main{max-width:1300px}}
+</style>
+</head>
+<body>
+
+<section id="login">
+  <div class="panel">
+    <h2>✂ Dronks — Administração</h2>
+    <label for="email">E-mail</label>
+    <input id="email" type="email" autocomplete="username" value="admin@dronks.com">
+    <label for="password">Senha</label>
+    <input id="password" type="password" autocomplete="current-password" placeholder="Senha configurada no appsettings.json">
+    <button id="loginBtn">Entrar</button>
+    <p id="loginmsg" class="msg"></p>
+  </div>
+</section>
+
+<div id="app">
+  <header class="top">
+    <div class="brand"><img id="topLogo" alt="" hidden><span id="topName">DRONKS</span></div>
+    <span id="dbPill" class="pill">banco: …</span>
+    <span id="waPill" class="pill">WhatsApp: …</span>
+    <div class="spacer"></div>
+    <a href="/" target="_blank" style="color:var(--gold);font-size:14px">Ver site ↗</a>
+    <button class="sec" id="refreshBtn">Atualizar</button>
+    <button class="sec" id="logoutBtn">Sair</button>
+  </header>
+
+  <main>
+    <div class="stats">
+      <div class="stat"><b id="stToday">–</b><span>Agendamentos hoje</span></div>
+      <div class="stat"><b id="stPending">–</b><span>Pendentes</span></div>
+      <div class="stat"><b id="stBarbers">–</b><span>Barbeiros ativos</span></div>
+      <div class="stat"><b id="stServices">–</b><span>Serviços ativos</span></div>
+    </div>
+
+    <nav class="tabs">
+      <button class="tab on" data-tab="agenda">📅 Agenda</button>
+      <button class="tab" data-tab="equipe">💈 Equipe</button>
+      <button class="tab" data-tab="servicos">✂ Serviços</button>
+      <button class="tab" data-tab="barbearia">🏷 Barbearia</button>
+    </nav>
+
+    <!-- AGENDA -->
+    <section id="v-agenda" class="view on panel">
+      <h2>Agendamentos</h2>
+      <div class="row">
+        <div class="grow"><label>Data</label><input type="date" id="fDate"></div>
+        <div class="grow"><label>Barbeiro</label><select id="fBarber"><option value="">Todos</option></select></div>
+        <div class="grow"><label>Status</label>
+          <select id="fStatus"><option value="">Todos</option><option>Pendente</option><option>Confirmado</option><option>Concluído</option><option>Cancelado</option></select></div>
+        <div><button class="sec" id="fClear" style="margin-top:6px">Limpar filtros</button></div>
+      </div>
+      <div class="scroll"><table class="stack">
+        <thead><tr><th>Cliente</th><th>Serviço</th><th>Profissional</th><th>Data</th><th>Hora</th><th>Pagamento</th><th>Status</th></tr></thead>
+        <tbody id="bookingsBody"></tbody></table></div>
+      <p id="bookMsg" class="msg"></p>
+    </section>
+
+    <!-- EQUIPE -->
+    <section id="v-equipe" class="view">
+      <div class="panel">
+        <h2>Novo barbeiro</h2>
+        <div class="row">
+          <div class="grow"><label>Nome</label><input id="nbName" maxlength="100" placeholder="Nome do barbeiro"></div>
+          <div class="grow"><label>Descrição / especialidade</label><input id="nbBio" placeholder="Ex.: degradê, barba, cortes clássicos"></div>
+          <div class="grow"><label>Foto de perfil (JPG/PNG/WEBP, até 5 MB)</label><input type="file" id="nbPhoto" accept="image/jpeg,image/png,image/webp"></div>
+          <div><button id="nbBtn">Cadastrar</button></div>
+        </div>
+        <p id="nbMsg" class="msg"></p>
+      </div>
+      <div id="barbersList" class="grid"></div>
+    </section>
+
+    <!-- SERVIÇOS -->
+    <section id="v-servicos" class="view">
+      <div class="panel">
+        <h2>Novo serviço</h2>
+        <div class="row">
+          <div class="grow"><label>Nome</label><input id="nsName" maxlength="100"></div>
+          <div class="grow"><label>Descrição</label><input id="nsDesc"></div>
+          <div style="width:120px"><label>Preço (R$)</label><input id="nsPrice" type="number" step="0.01" min="0"></div>
+          <div style="width:120px"><label>Duração (min)</label><input id="nsDur" type="number" min="5" max="480" value="30"></div>
+          <div><button id="nsBtn">Salvar</button></div>
+        </div>
+        <p id="nsMsg" class="msg"></p>
+      </div>
+      <div class="panel scroll">
+        <h2>Serviços cadastrados</h2>
+        <table class="stack"><thead><tr><th>Nome</th><th>Descrição</th><th>Preço</th><th>Min</th><th>Ativo</th><th></th></tr></thead>
+        <tbody id="servicesBody"></tbody></table>
+        <p id="svMsg" class="msg"></p>
+      </div>
+    </section>
+
+    <!-- BARBEARIA -->
+    <section id="v-barbearia" class="view">
+      <div class="panel">
+        <h2>Logotipo e identidade</h2>
+        <div class="row" style="align-items:flex-start;gap:24px">
+          <div>
+            <img id="logoPrev" class="logoprev" alt="Logotipo" hidden>
+            <div id="logoEmpty" class="logoprev" style="display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px;text-align:center">Sem logotipo<br>(usando o padrão)</div>
+          </div>
+          <div class="grow" style="min-width:260px">
+            <label>Nome da barbearia</label><input id="shName" maxlength="100">
+            <label>Slogan (opcional)</label><input id="shTag" maxlength="200" placeholder="Ex.: Estilo • Precisão • Experiência">
+            <button id="shSave">Salvar dados</button>
+            <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+            <label>Enviar logotipo (JPG/PNG/WEBP, até 5 MB — PNG com fundo transparente fica melhor)</label>
+            <input type="file" id="logoFile" accept="image/jpeg,image/png,image/webp">
+            <div class="row"><button id="logoBtn">Enviar logotipo</button><button class="danger" id="logoDel">Remover logotipo</button></div>
+            <p id="shMsg" class="msg"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+if(location.protocol==='file:'){const d=document.createElement('div');d.style.cssText='background:#5a1d1a;color:#fff;padding:14px;text-align:center;font:15px Arial;position:sticky;top:0;z-index:99';d.innerHTML='⚠ Esta página foi aberta como arquivo e não consegue falar com a API. Inicie a API e abra <b>http://localhost:5080/admin.html</b> no navegador.';document.body.prepend(d)}
+
+const API = window.DRONKS_API || '';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let token = ''; try { token = sessionStorage.getItem('dronks_token') || ''; } catch {}
+let bookings = [], barbers = [], services = [], shop = {};
+
+async function req(url, opt = {}) {
+  opt.headers = { ...(opt.headers || {}), ...(token ? { Authorization: 'Bearer ' + token } : {}) };
+  const r = await fetch(API + url, opt);
+  if (r.status === 401) { logout(); throw Error('Sessão expirada. Entre novamente.'); }
+  if (!r.ok) { let t = r.statusText; try { const j = await r.json(); t = j.message || t; } catch {} throw Error(t); }
+  return r.status === 204 ? null : r.json();
+}
+const json = (method, body) => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+function say(id, text, err) { const el = $(id); el.textContent = text || ''; el.className = 'msg' + (err ? ' err' : ''); }
+const money = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
+const avatar = u => u || "data:image/svg+xml;utf8," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><rect width='160' height='160' fill='#171717'/><circle cx='80' cy='62' r='28' fill='#d5a84c' opacity='.8'/><rect x='36' y='100' width='88' height='50' rx='25' fill='#d5a84c' opacity='.8'/></svg>");
+
+/* ---------- login / sessão ---------- */
+async function login() {
+  $('loginBtn').disabled = true;
+  try {
+    const r = await fetch(API + '/api/admin/login', json('POST', { email: $('email').value, password: $('password').value }));
+    if (r.status === 429) throw Error('Muitas tentativas. Aguarde alguns minutos.');
+    if (r.status === 401) throw Error('E-mail ou senha inválidos.');
+    if (!r.ok) throw Error('A API respondeu com erro ' + r.status + '. Veja o console da API.');
+    token = (await r.json()).token; try { sessionStorage.setItem('dronks_token', token); } catch {}
+    $('password').value = ''; enter();
+  } catch (e) { say('loginmsg', e instanceof TypeError ? 'API indisponível: confirme que ela está rodando e que você abriu http://localhost:5080/admin.html' : e.message, true); }
+  $('loginBtn').disabled = false;
+}
+function logout() { token = ''; try { sessionStorage.removeItem('dronks_token'); } catch {} $('app').style.display = 'none'; $('login').style.display = 'block'; }
+function enter() { $('login').style.display = 'none'; $('app').style.display = 'block'; loadAll(); }
+
+/* ---------- abas (tudo na mesma tela) ---------- */
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + t.dataset.tab));
+  try { history.replaceState(null, '', '#' + t.dataset.tab); } catch {}
+});
+
+/* ---------- carga geral ---------- */
+async function loadAll() {
+  await Promise.allSettled([loadSummary(), loadShop(), loadBarbers(), loadServices(), loadBookings()]);
+}
+async function loadSummary() {
+  try {
+    const s = await req('/api/admin/summary');
+    $('stToday').textContent = s.bookingsToday; $('stPending').textContent = s.pending;
+    $('stBarbers').textContent = s.activeBarbers; $('stServices').textContent = s.activeServices;
+    const db = $('dbPill'); db.textContent = 'banco: ' + s.database; db.className = 'pill ' + (s.database === 'conectado' ? 'ok' : 'bad');
+    const wa = $('waPill'); wa.textContent = 'WhatsApp: ' + (s.whatsappConfigured ? 'configurado' : 'não configurado'); wa.className = 'pill ' + (s.whatsappConfigured ? 'ok' : 'bad');
+  } catch (e) { $('dbPill').textContent = 'banco: sem resposta da API'; $('dbPill').className = 'pill bad'; }
+}
+
+/* ---------- agenda ---------- */
+async function loadBookings() {
+  try { bookings = await req('/api/admin/bookings'); renderBookings(); } catch (e) { say('bookMsg', e.message, true); }
+}
+function renderBookings() {
+  const d = $('fDate').value, b = $('fBarber').value, st = $('fStatus').value;
+  const list = bookings.filter(x => (!d || String(x.date).slice(0, 10) === d) && (!b || String(x.barberId) === b) && (!st || x.status === st));
+  $('bookingsBody').innerHTML = list.map(x => `<tr>
+    <td data-label="Cliente">${esc(x.clientName)}<br><small style="color:var(--muted)">${esc(x.phone)}</small></td>
+    <td data-label="Serviço">${esc(x.service?.name || '')}</td><td data-label="Profissional">${esc(x.barber?.name || '—')}</td>
+    <td data-label="Data">${String(x.date).slice(0, 10).split('-').reverse().join('/')}</td><td data-label="Hora">${String(x.time).slice(0, 5)}</td>
+    <td data-label="Pagamento">${esc(x.paymentMethod)}</td>
+    <td data-label="Status"><select data-bk="${x.id}">${['Pendente','Confirmado','Concluído','Cancelado'].map(s => `<option${s === x.status ? ' selected' : ''}>${s}</option>`).join('')}</select></td></tr>`).join('')
+    || '<tr><td colspan="7" style="color:var(--muted)">Nenhum agendamento encontrado.</td></tr>';
+  say('bookMsg', '');
+}
+$('bookingsBody').addEventListener('change', async e => {
+  const id = e.target.dataset.bk; if (!id) return;
+  try { await req('/api/admin/bookings/' + id + '/status', json('PATCH', { status: e.target.value })); await Promise.all([loadBookings(), loadSummary()]); }
+  catch (err) { say('bookMsg', err.message, true); loadBookings(); }
+});
+['fDate', 'fBarber', 'fStatus'].forEach(i => $(i).addEventListener('change', renderBookings));
+$('fClear').onclick = () => { $('fDate').value = ''; $('fBarber').value = ''; $('fStatus').value = ''; renderBookings(); };
+
+/* ---------- equipe ---------- */
+async function loadBarbers() {
+  try {
+    barbers = await req('/api/admin/barbers');
+    $('fBarber').innerHTML = '<option value="">Todos</option>' + barbers.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('');
+    $('barbersList').innerHTML = barbers.map(b => `<div class="card${b.active ? '' : ' off'}" data-b="${b.id}">
+      <div class="row"><img class="avatar" src="${esc(avatar(b.photoUrl))}" alt="Foto de ${esc(b.name)}"><span class="badge${b.active ? ' on' : ''}">${b.active ? 'ativo' : 'inativo'}</span></div>
+      <label style="margin-top:10px;display:block">Nome</label><input class="bn" value="${esc(b.name)}" maxlength="100">
+      <label>Descrição</label><textarea class="bb" rows="2">${esc(b.bio)}</textarea>
+      <label>Trocar foto</label><input type="file" class="bf" accept="image/jpeg,image/png,image/webp">
+      <div class="row"><button data-act="save">Salvar</button><button class="sec" data-act="photo">Enviar foto</button><button class="${b.active ? 'danger' : 'sec'}" data-act="toggle">${b.active ? 'Desativar' : 'Reativar'}</button></div>
+      <p class="msg"></p></div>`).join('') || '<div class="card">Nenhum barbeiro cadastrado.</div>';
+    renderBookings();
+  } catch (e) { $('barbersList').textContent = e.message; }
+}
+$('barbersList').addEventListener('click', async e => {
+  const act = e.target.dataset.act; if (!act) return;
+  const card = e.target.closest('.card'), id = card.dataset.b, msg = card.querySelector('.msg'), b = barbers.find(x => x.id == id);
+  const set = (t, er) => { msg.textContent = t; msg.className = 'msg' + (er ? ' err' : ''); };
+  e.target.disabled = true;
+  try {
+    if (act === 'save' || act === 'toggle') {
+      const active = act === 'toggle' ? !b.active : b.active;
+      await req('/api/admin/barbers/' + id, json('PUT', { name: card.querySelector('.bn').value, bio: card.querySelector('.bb').value, active }));
+    } else if (act === 'photo') {
+      const f = card.querySelector('.bf').files[0]; if (!f) throw Error('Selecione uma foto.');
+      const fd = new FormData(); fd.append('photo', f);
+      await req('/api/admin/barbers/' + id + '/photo', { method: 'POST', body: fd });
+    }
+    await Promise.all([loadBarbers(), loadSummary()]);
+  } catch (err) { set(err.message, true); e.target.disabled = false; }
+});
+$('nbBtn').onclick = async () => {
+  const f = $('nbPhoto').files[0]; $('nbBtn').disabled = true;
+  try {
+    const b = await req('/api/admin/barbers', json('POST', { name: $('nbName').value, bio: $('nbBio').value, active: true }));
+    let note = 'Barbeiro cadastrado.';
+    if (f) { try { const fd = new FormData(); fd.append('photo', f); await req('/api/admin/barbers/' + b.id + '/photo', { method: 'POST', body: fd }); note += ' Foto enviada.'; } catch (pe) { note += ' (Foto não enviada: ' + pe.message + ')'; } }
+    say('nbMsg', note); $('nbName').value = ''; $('nbBio').value = ''; $('nbPhoto').value = '';
+    await Promise.all([loadBarbers(), loadSummary()]);
+  } catch (e) { say('nbMsg', e.message, true); }
+  $('nbBtn').disabled = false;
+};
+
+/* ---------- serviços ---------- */
+async function loadServices() {
+  try {
+    services = await req('/api/admin/services');
+    $('servicesBody').innerHTML = services.map(s => `<tr data-s="${s.id}" style="${s.active ? '' : 'opacity:.55'}">
+      <td data-label="Nome"><input class="sn" value="${esc(s.name)}" maxlength="100"></td><td data-label="Descrição"><input class="sd" value="${esc(s.description)}"></td>
+      <td data-label="Preço"><input class="sp" type="number" step="0.01" min="0" value="${s.price}" style="width:100px"></td>
+      <td data-label="Min"><input class="sm" type="number" min="5" max="480" value="${s.durationMinutes}" style="width:80px"></td>
+      <td data-label="Ativo"><input class="sa" type="checkbox" ${s.active ? 'checked' : ''} style="width:auto"></td>
+      <td data-label=""><button data-act="saveS">Salvar</button></td></tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted)">Nenhum serviço.</td></tr>';
+  } catch (e) { say('svMsg', e.message, true); }
+}
+$('servicesBody').addEventListener('click', async e => {
+  if (e.target.dataset.act !== 'saveS') return;
+  const tr = e.target.closest('tr');
+  try {
+    await req('/api/admin/services/' + tr.dataset.s, json('PUT', { name: tr.querySelector('.sn').value, description: tr.querySelector('.sd').value, price: Number(tr.querySelector('.sp').value), durationMinutes: Number(tr.querySelector('.sm').value), active: tr.querySelector('.sa').checked }));
+    say('svMsg', 'Serviço atualizado.'); await Promise.all([loadServices(), loadSummary()]);
+  } catch (err) { say('svMsg', err.message, true); }
+});
+$('nsBtn').onclick = async () => {
+  try {
+    await req('/api/admin/services', json('POST', { name: $('nsName').value, description: $('nsDesc').value, price: Number($('nsPrice').value), durationMinutes: Number($('nsDur').value) }));
+    say('nsMsg', 'Serviço salvo!'); ['nsName', 'nsDesc', 'nsPrice'].forEach(i => $(i).value = '');
+    await Promise.all([loadServices(), loadSummary()]);
+  } catch (e) { say('nsMsg', e.message, true); }
+};
+
+/* ---------- barbearia (logo) ---------- */
+function paintShop() {
+  $('shName').value = shop.name || ''; $('shTag').value = shop.tagline || '';
+  const has = !!shop.logoUrl;
+  $('logoPrev').hidden = !has; $('logoEmpty').style.display = has ? 'none' : 'flex';
+  if (has) $('logoPrev').src = shop.logoUrl + '?t=' + Date.now();
+  $('topLogo').hidden = !has; if (has) $('topLogo').src = shop.logoUrl;
+  $('topName').textContent = (shop.name || 'DRONKS').toUpperCase();
+}
+async function loadShop() { try { shop = await req('/api/admin/shop'); paintShop(); } catch (e) { say('shMsg', e.message, true); } }
+$('shSave').onclick = async () => {
+  try { shop = await req('/api/admin/shop', json('PUT', { name: $('shName').value, tagline: $('shTag').value })); paintShop(); say('shMsg', 'Dados salvos.'); }
+  catch (e) { say('shMsg', e.message, true); }
+};
+$('logoBtn').onclick = async () => {
+  const f = $('logoFile').files[0]; if (!f) return say('shMsg', 'Selecione uma imagem.', true);
+  const fd = new FormData(); fd.append('logo', f); $('logoBtn').disabled = true;
+  try { const r = await req('/api/admin/shop/logo', { method: 'POST', body: fd }); shop.logoUrl = r.logoUrl; $('logoFile').value = ''; paintShop(); say('shMsg', 'Logotipo atualizado. Já aparece no site.'); }
+  catch (e) { say('shMsg', e.message, true); }
+  $('logoBtn').disabled = false;
+};
+$('logoDel').onclick = async () => {
+  if (!confirm('Remover o logotipo e voltar ao padrão?')) return;
+  try { await req('/api/admin/shop/logo', { method: 'DELETE' }); shop.logoUrl = ''; paintShop(); say('shMsg', 'Logotipo removido.'); } catch (e) { say('shMsg', e.message, true); }
+};
+
+$('loginBtn').onclick = login;
+$('password').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+$('refreshBtn').onclick = loadAll;
+$('logoutBtn').onclick = logout;
+if (token) { enter(); }
+{ const h = location.hash.slice(1); const t = document.querySelector(`.tab[data-tab="${h}"]`); if (t) t.click(); }
+</script>
+</body>
+</html>

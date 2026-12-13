@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b0b0b">
+<link rel="stylesheet" href="css/site.css">
+<title>Dronks Barbeshop | Agendar</title></head>
+<body data-page="agendar"><main>
+<p class="crumbs"><a href="index.html">Início</a> › <a href="servicos.html">Serviços</a> › Agendar</p>
+<h2 style="margin-top:8px">Agende seu horário</h2>
+<div class="layout">
+<form id="booking" class="panel" novalidate>
+  <label for="service">1. Serviço <a href="servicos.html" style="font-size:13px;margin-left:6px">ver todos</a></label>
+  <select id="service" required><option value="">Carregando...</option></select>
+
+  <label>2. Barbeiro</label>
+  <div id="barbers" class="picks" role="radiogroup" aria-label="Barbeiro"><small>Carregando equipe...</small></div>
+
+  <div class="formgrid">
+    <div><label for="date">3. Data</label><input id="date" type="date" required></div>
+    <div><label for="time">Horário disponível</label><select id="time" required><option value="">Selecione barbeiro e data</option></select><small id="availabilitymsg">Os horários são específicos de cada profissional.</small></div>
+  </div>
+
+  <label style="margin-top:14px">4. Seus dados</label>
+  <div class="formgrid">
+    <div><input id="client" required maxlength="100" autocomplete="name" placeholder="Nome completo"></div>
+    <div><input id="phone" required maxlength="25" inputmode="tel" autocomplete="tel" placeholder="WhatsApp (81) 99999-9999"></div>
+  </div>
+  <label for="payment">Preferência de pagamento</label>
+  <select id="payment"><option>Pix no local</option><option>Cartão no local</option><option>Dinheiro</option></select>
+  <small>Pagamento online ainda não habilitado: a escolha só informa como você pretende pagar no local.</small>
+
+  <div style="margin-top:18px"><button type="submit" id="submitBtn">RESERVAR E CONFIRMAR NO WHATSAPP</button></div>
+  <div id="bookmsg" class="notice" role="status" aria-live="polite"></div>
+</form>
+
+<aside class="panel summary" aria-label="Resumo">
+  <h3 style="margin-top:0">Resumo</h3>
+  <dl><dt>Serviço</dt><dd id="sSvc">—</dd><dt>Valor / duração</dt><dd id="sVal">—</dd><dt>Barbeiro</dt><dd id="sBar">—</dd><dt>Data e hora</dt><dd id="sWhen">—</dd></dl>
+</aside>
+</div>
+</main>
+<script src="js/site.js"></script>
+<script>
+let services=[],barbers=[],waNumber='',barberId='';
+const q=new URLSearchParams(location.search);
+$('date').min=todayStr();
+
+function summary(){
+  const s=services.find(x=>x.id==$('service').value),b=barbers.find(x=>x.id==barberId),d=$('date').value,t=$('time').value;
+  $('sSvc').textContent=s?s.name:'—';$('sVal').textContent=s?money(s.price)+' • '+s.durationMinutes+' min':'—';
+  $('sBar').textContent=b?b.name:'—';
+  $('sWhen').textContent=d&&t?d.split('-').reverse().join('/')+' às '+t:'—';
+}
+async function loadAvailability(){
+  const date=$('date').value,sid=$('service').value,sel=$('time'),msg=$('availabilitymsg');
+  if(!date||!barberId||!sid){sel.innerHTML='<option value="">Selecione serviço, barbeiro e data</option>';msg.textContent='Os horários são específicos de cada profissional.';summary();return}
+  sel.innerHTML='<option value="">Consultando...</option>';
+  try{
+    const a=await req('/api/availability?date='+encodeURIComponent(date)+'&barberId='+barberId+'&serviceId='+encodeURIComponent(sid));
+    let times=a.availableTimes;
+    if(date===todayStr()){const n=new Date(),hm=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');times=times.filter(t=>t>hm)}
+    sel.innerHTML=times.length?times.map(t=>`<option value="${t}">${t}</option>`).join(''):'<option value="">Sem horários livres nesta data</option>';
+    msg.textContent=times.length?times.length+' horário(s) disponível(is).':'Escolha outra data ou outro barbeiro.';
+  }catch(e){sel.innerHTML='<option value="">Erro ao consultar horários</option>';msg.textContent=e.message}
+  summary();
+}
+function pickBarber(id){barberId=String(id);loadAvailability()}
+
+(async()=>{
+  const [sv,br,cfg]=await Promise.allSettled([req('/api/services'),req('/api/barbers'),req('/api/config')]);
+  if(cfg.status==='fulfilled')waNumber=cfg.value.whatsappNumber||'';
+  if(sv.status==='fulfilled'){
+    services=sv.value;
+    $('service').innerHTML=services.length?services.map(s=>`<option value="${s.id}">${esc(s.name)} — ${money(s.price)} (${s.durationMinutes} min)</option>`).join(''):'<option value="">Nenhum serviço disponível</option>';
+    const want=q.get('servico');if(want&&services.some(s=>s.id==want))$('service').value=want;
+  }else{$('service').innerHTML='<option value="">Erro ao carregar</option>';$('bookmsg').textContent=sv.reason.message;$('bookmsg').className='notice err'}
+  if(br.status==='fulfilled'){
+    barbers=br.value;
+    $('barbers').innerHTML=barbers.length?barbers.map(b=>`<label class="pick"><input type="radio" name="barber" value="${b.id}"><div class="card"><img class="avatar" src="${esc(b.photoUrl||AV)}" alt="" loading="lazy"><h3 style="font-size:15px">${esc(b.name)}</h3><small>${esc(b.bio||'')}</small></div></label>`).join(''):'<small>Nenhum barbeiro disponível no momento.</small>';
+    $('barbers').querySelectorAll('input').forEach(i=>i.addEventListener('change',()=>pickBarber(i.value)));
+    const wb=q.get('barbeiro');const el=wb&&$('barbers').querySelector('input[value="'+CSS.escape(wb)+'"]');if(el){el.checked=true;pickBarber(wb)}
+  }else{$('barbers').innerHTML='<small>Equipe indisponível: '+esc(br.reason.message)+'</small>'}
+  summary();
+})();
+['date','service','time'].forEach(i=>$(i).addEventListener('change',i==='time'?summary:loadAvailability));
+
+$('booking').onsubmit=async e=>{
+  e.preventDefault();
+  const msg=$('bookmsg'),btn=$('submitBtn'),show=(t,err)=>{msg.textContent=t;msg.className='notice'+(err?' err':'')};
+  const service=services.find(s=>s.id==$('service').value),date=$('date').value,time=$('time').value,name=$('client').value.trim(),phone=$('phone').value.trim();
+  if(!service)return show('Escolha um serviço.',1);
+  if(!barberId)return show('Escolha um barbeiro.',1);
+  if(!date)return show('Escolha a data.',1);
+  if(!time)return show('Escolha um horário disponível.',1);
+  if(name.length<2)return show('Informe seu nome.',1);
+  if(phone.replace(/\D/g,'').length<10)return show('Informe um WhatsApp válido com DDD.',1);
+  btn.disabled=true;show('Reservando...');
+  try{
+    const r=await req('/api/bookings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({clientName:name,phone,serviceId:service.id,barberId:Number(barberId),date,time:time.length===5?time+':00':time,paymentMethod:$('payment').value})});
+    const b=barbers.find(x=>x.id==barberId);
+    const text=`Olá! Quero confirmar meu agendamento na Dronks Barbeshop.\nNome: ${name}\nServiço: ${service.name}\nBarbeiro: ${b?b.name:''}\nData: ${date.split('-').reverse().join('/')}\nHorário: ${time}\nValor: ${money(service.price)}\nCódigo: ${r.id}`;
+    const wa=waNumber?'https://wa.me/'+waNumber.replace(/\D/g,'')+'?text='+encodeURIComponent(text):'';
+    msg.className='';
+    msg.innerHTML='<div class="ok-box"><b>✓ Agendamento registrado! Código '+r.id+'</b><br><small>'+esc(service.name)+' com '+esc(b?b.name:'')+' em '+date.split('-').reverse().join('/')+' às '+esc(time)+'.</small>'+(wa?'<div class="actions"><a class="btn" href="'+esc(wa)+'" target="_blank" rel="noopener">Confirmar pelo WhatsApp</a><a class="btn ghost" href="index.html">Voltar ao início</a></div>':'<div class="actions"><a class="btn ghost" href="index.html">Voltar ao início</a></div><small>A barbearia confirmará o seu horário.</small>')+'</div>';
+    if(wa)window.open(wa,'_blank','noopener');
+    $('client').value='';$('phone').value='';loadAvailability();
+  }catch(err){show(err.message,1);loadAvailability()}
+  btn.disabled=false;
+};
+</script></body></html>

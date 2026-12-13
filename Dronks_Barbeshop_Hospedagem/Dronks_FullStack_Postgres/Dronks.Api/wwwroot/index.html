@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b0b0b">
+<link rel="stylesheet" href="css/site.css">
+<title>Dronks Barbeshop | Início</title></head>
+<body data-page="home"><main>
+<section class="hero"><div>
+  <small class="gold" id="tagline">ESTILO • PRECISÃO • EXPERIÊNCIA</small>
+  <h1>Seu visual.<br><span class="gold">Sua assinatura.</span></h1>
+  <p class="sub">Escolha o serviço, o barbeiro e o horário. A confirmação é feita pelo WhatsApp.</p>
+  <div class="actions"><a class="btn" href="agendar.html">AGENDAR AGORA</a><a class="btn ghost" href="servicos.html">Ver serviços e preços</a></div>
+</div></section>
+
+<h2>Como funciona</h2>
+<div class="grid steps">
+  <div class="card"><h3>Escolha o serviço</h3><p class="sub">Veja preços e duração na página de <a href="servicos.html">serviços</a>.</p></div>
+  <div class="card"><h3>Barbeiro, dia e hora</h3><p class="sub">Só aparecem os horários realmente livres de cada profissional.</p></div>
+  <div class="card"><h3>Confirme no WhatsApp</h3><p class="sub">Reserva registrada na hora, com confirmação pela barbearia.</p></div>
+</div>
+
+<h2>Nossa equipe</h2>
+<div id="barbers" class="grid"><div class="card">Carregando equipe...</div></div>
+</main>
+<script src="js/site.js"></script>
+<script>
+(async()=>{
+  try{
+    const barbers=await req('/api/barbers');
+    $('barbers').innerHTML=barbers.length?barbers.map(b=>`<div class="card barber"><img class="avatar" src="${esc(b.photoUrl||AV)}" alt="Foto de ${esc(b.name)}" loading="lazy"><h3>${esc(b.name)}</h3><p class="sub">${esc(b.bio||'Barbeiro profissional')}</p><a class="btn sm" href="agendar.html?barbeiro=${b.id}">Agendar com ${esc(b.name.split(' ')[0])}</a></div>`).join(''):'<div class="card">Equipe em breve.</div>';
+  }catch(e){$('barbers').innerHTML='<div class="card"><b>Equipe indisponível.</b><br><small>'+esc(e.message)+'</small></div>'}
+})();
+</script></body></html>
